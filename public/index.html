@@ -2,583 +2,350 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ReUse — Marketplace Barang Bekas Cerdas & Terverifikasi AI</title>
-  <meta name="description" content="ReUse adalah aplikasi mobile secondhand marketplace pintar dengan AI Condition Scan, sistem Tukar Tambah cerdas, dan program Donasi Sosial.">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>ReUse Apps — Web App Interaktif</title>
+  <meta name="description" content="Versi web app interaktif ReUse Apps dengan sistem ReUse Points, Donasi Tanam Pohon Mangrove, Voucher Belanja, dan penyimpanan lokal.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <style>
-    :root {
-      --primary: #166534;
-      --primary-light: #22c55e;
-      --primary-dark: #14532d;
-      --accent: #7c3aed;
-      --bg: #f8fafc;
-      --surface: #ffffff;
-      --text-main: #0f172a;
-      --text-muted: #64748b;
-      --border: #e2e8f0;
-      --card-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.05), 0 8px 10px -6px rgba(15, 23, 42, 0.05);
-    }
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
-    body {
-      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-      background-color: var(--bg);
-      color: var(--text-main);
-      line-height: 1.6;
-      -webkit-font-smoothing: antialiased;
-    }
-    header {
-      background: rgba(255, 255, 255, 0.85);
-      backdrop-filter: blur(12px);
-      position: sticky;
-      top: 0;
-      z-index: 100;
-      border-bottom: 1px solid var(--border);
-    }
-    .nav-container {
-      max-width: 1140px;
-      margin: 0 auto;
-      padding: 16px 24px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-    .logo {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      text-decoration: none;
-      font-weight: 800;
-      font-size: 24px;
-      color: #1f2937;
-      letter-spacing: -0.5px;
-    }
-    .logo-badge {
-      background: #e8f5e9;
-      color: #166534;
-      padding: 4px 10px;
-      border-radius: 999px;
-      font-size: 11px;
-      font-weight: 700;
-    }
-    .nav-links {
-      display: flex;
-      gap: 16px;
-      align-items: center;
-    }
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 10px 20px;
-      border-radius: 12px;
-      font-weight: 600;
-      font-size: 14px;
-      text-decoration: none;
-      transition: all 0.2s ease;
-      cursor: pointer;
-    }
-    .btn-primary {
-      background: #166534;
-      color: #ffffff;
-      box-shadow: 0 4px 14px rgba(22, 101, 52, 0.25);
-    }
-    .btn-primary:hover {
-      background: #14532d;
-      transform: translateY(-1px);
-    }
-    .btn-outline {
-      background: #ffffff;
-      color: #1f2937;
-      border: 1px solid var(--border);
-    }
-    .btn-outline:hover {
-      background: #f1f5f9;
-      border-color: #cbd5e1;
-    }
-    .hero {
-      max-width: 1140px;
-      margin: 0 auto;
-      padding: 64px 24px 48px;
-      text-align: center;
-    }
-    .hero-tag {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      background: #f0fdf4;
-      border: 1px solid #bbf7d0;
-      color: #166534;
-      padding: 6px 16px;
-      border-radius: 999px;
-      font-size: 13px;
-      font-weight: 700;
-      margin-bottom: 24px;
-    }
-    .hero h1 {
-      font-size: 48px;
-      line-height: 1.15;
-      font-weight: 800;
-      letter-spacing: -1px;
-      color: #0f172a;
-      max-width: 820px;
-      margin: 0 auto 20px;
-    }
-    .hero h1 span {
-      background: linear-gradient(135deg, #166534 0%, #15803d 50%, #16a34a 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-    }
-    .hero p {
-      font-size: 18px;
-      color: var(--text-muted);
-      max-width: 680px;
-      margin: 0 auto 32px;
-    }
-    .hero-actions {
-      display: flex;
-      justify-content: center;
-      gap: 16px;
-      flex-wrap: wrap;
-    }
-    .features-grid {
-      max-width: 1140px;
-      margin: 48px auto;
-      padding: 0 24px;
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-      gap: 24px;
-    }
-    .feature-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 20px;
-      padding: 28px;
-      box-shadow: var(--card-shadow);
-      transition: transform 0.2s ease, box-shadow 0.2s ease;
-    }
-    .feature-card:hover {
-      transform: translateY(-3px);
-      box-shadow: 0 16px 30px -8px rgba(15, 23, 42, 0.08);
-    }
-    .feature-icon {
-      width: 48px;
-      height: 48px;
-      border-radius: 14px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 22px;
-      margin-bottom: 18px;
-    }
-    .feature-card h3 {
-      font-size: 18px;
-      font-weight: 700;
-      margin-bottom: 8px;
-      color: #0f172a;
-    }
-    .feature-card p {
-      font-size: 14px;
-      color: var(--text-muted);
-      line-height: 1.6;
-    }
-    .catalog-section {
-      max-width: 1140px;
-      margin: 64px auto;
-      padding: 0 24px;
-    }
-    .section-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-end;
-      margin-bottom: 32px;
-      flex-wrap: wrap;
-      gap: 16px;
-    }
-    .section-header h2 {
-      font-size: 28px;
-      font-weight: 800;
-      color: #0f172a;
-    }
-    .product-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-      gap: 20px;
-    }
-    .product-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      overflow: hidden;
-      box-shadow: var(--card-shadow);
-      display: flex;
-      flex-direction: column;
-    }
-    .product-img-box {
-      background: #f1f5f9;
-      height: 160px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 48px;
-      position: relative;
-    }
-    .badge-ai {
-      position: absolute;
-      top: 10px;
-      left: 10px;
-      background: #e8f5e9;
-      color: #166534;
-      font-size: 10px;
-      font-weight: 700;
-      padding: 3px 8px;
-      border-radius: 6px;
-      border: 1px solid #bbf7d0;
-    }
-    .badge-trade {
-      position: absolute;
-      top: 36px;
-      left: 10px;
-      background: #f3e8ff;
-      color: #6d28d9;
-      font-size: 10px;
-      font-weight: 700;
-      padding: 3px 8px;
-      border-radius: 6px;
-      border: 1px solid #d8b4fe;
-    }
-    .product-info {
-      padding: 16px;
-      flex-grow: 1;
-      display: flex;
-      flex-direction: column;
-    }
-    .product-title {
-      font-size: 14px;
-      font-weight: 700;
-      color: #0f172a;
-      margin-bottom: 4px;
-    }
-    .product-price {
-      font-size: 16px;
-      font-weight: 800;
-      color: #0f172a;
-      margin-bottom: 8px;
-    }
-    .product-meta {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-top: auto;
-      font-size: 11px;
-      color: var(--text-muted);
-    }
-    .condition-score {
-      background: #e0f2fe;
-      color: #0369a1;
-      font-weight: 700;
-      padding: 2px 6px;
-      border-radius: 6px;
-    }
-    .guide-box {
-      background: #ffffff;
-      border: 1px solid var(--border);
-      border-radius: 20px;
-      padding: 32px;
-      margin: 64px auto;
-      max-width: 1140px;
-      box-shadow: var(--card-shadow);
-    }
-    .guide-box h3 {
-      font-size: 20px;
-      font-weight: 800;
-      margin-bottom: 16px;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-    .code-block {
-      background: #0f172a;
-      color: #f8fafc;
-      padding: 16px 20px;
-      border-radius: 12px;
-      font-family: monospace;
-      font-size: 13px;
-      margin: 12px 0 20px;
-      overflow-x: auto;
-    }
-    footer {
-      background: #ffffff;
-      border-top: 1px solid var(--border);
-      padding: 40px 24px;
-      text-align: center;
-      font-size: 13px;
-      color: var(--text-muted);
-    }
-    @media (max-width: 640px) {
-      .hero h1 {
-        font-size: 32px;
-      }
-      .hero p {
-        font-size: 16px;
-      }
-      .nav-links .btn {
-        padding: 8px 12px;
-        font-size: 12px;
-      }
-    }
-  </style>
+  <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <!-- Header Navigation -->
-  <header>
-    <div class="nav-container">
-      <a href="#" class="logo">
-        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#166534" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M7 19H4.815a1.83 1.83 0 0 1-1.57-.881 1.785 1.785 0 0 1-.043-1.784L7.197 9.5"/>
-          <path d="M11 19h8.185a1.83 1.83 0 0 0 1.57-.881 1.785 1.785 0 0 0 .043-1.784L16.803 9.5"/>
-          <path d="M11 5h2"/>
-          <path d="m14 9-2-4-2 4"/>
-        </svg>
-        <span>ReUse</span>
-        <span class="logo-badge">Android App</span>
-      </a>
-      <div class="nav-links">
-        <a href="https://github.com/yunzilinza-lang/ReuseApp" target="_blank" class="btn btn-outline">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-            <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/>
-          </svg>
-          GitHub
-        </a>
-        <a href="#download" class="btn btn-primary">Unduh APK</a>
+  <div class="desktop-stage">
+    <!-- Subtle Desktop / Tablet Bar -->
+    <div class="desktop-meta-bar">
+      <div class="desktop-brand-pill">
+        <span>🌿</span>
+        <span>ReUse Apps — Interactive Mobile Preview</span>
       </div>
-    </div>
-  </header>
-
-  <!-- Hero Section -->
-  <section class="hero">
-    <div class="hero-tag">
-      ✨ Native Jetpack Compose + Gemini AI Engine
-    </div>
-    <h1>Marketplace Barang Bekas Cerdas dengan <span>AI Quality Check</span></h1>
-    <p>
-      Jual, beli, tukar tambah, dan donasi barang preloved dengan jaminan transparansi kondisi fisik, verifikasi AI otomatis, dan keamanan transaksi langsung di smartphone Anda.
-    </p>
-    <div class="hero-actions">
-      <a href="#download" class="btn btn-primary" style="padding: 14px 28px; font-size: 16px;">
-        📲 Install Aplikasi ReUse (APK)
-      </a>
-      <a href="#katalog" class="btn btn-outline" style="padding: 14px 28px; font-size: 16px;">
-        🔍 Jelajahi Katalog Barang
-      </a>
-    </div>
-  </section>
-
-  <!-- Feature Highlights -->
-  <section class="features-grid">
-    <div class="feature-card">
-      <div class="feature-icon" style="background: #e8f5e9; color: #166534;">🤖</div>
-      <h3>AI Quality Assessment</h3>
-      <p>Scan kondisi fisik barang otomatis dengan Gemini Vision. Skor kondisi 0-100 transparan mendeteksi lecet, layar, dan keausan fisik.</p>
-    </div>
-    <div class="feature-card">
-      <div class="feature-icon" style="background: #f3e8ff; color: #7c3aed;">🔄</div>
-      <h3>Tukar Tambah Cerdas</h3>
-      <p>Bisa barter atau tukar tambah barang elektronik dan fashion dengan rekomendasi nilai selisih harga (top-up) otomatis.</p>
-    </div>
-    <div class="feature-card">
-      <div class="feature-icon" style="background: #e0f2fe; color: #0284c7;">📦</div>
-      <h3>20+ Kategori Lengkap</h3>
-      <p>Mendukung Laptop, Kamera, Lensa, Smartphone, Audio, Sepatu, Pakaian, Furnitur, Buku, hingga Alat Musik tanpa batas.</p>
-    </div>
-    <div class="feature-card">
-      <div class="feature-icon" style="background: #fef3c7; color: #d97706;">🌱</div>
-      <h3>Donasi & Poin Sosial</h3>
-      <p>Barang layak pakai dapat didonasikan ke panti dan komunitas dengan tracking status penjemputan dan leaderboard sosial.</p>
-    </div>
-  </section>
-
-  <!-- Real Products Catalog Preview -->
-  <section id="katalog" class="catalog-section">
-    <div class="section-header">
-      <div>
-        <h2>Katalog Unggulan ReUse</h2>
-        <p style="color: var(--text-muted); font-size: 14px; margin-top: 4px;">Setiap barang memiliki foto asli yang sesuai dengan spesifikasi dan kondisinya.</p>
-      </div>
-      <a href="#download" class="btn btn-outline" style="font-size: 13px;">Buka di Aplikasi ReUse →</a>
+      <button type="button" id="btn-reset-demo-desktop" class="btn-reset-demo">
+        ↺ Reset Demo
+      </button>
     </div>
 
-    <div class="product-grid">
-      <!-- Item 1 -->
-      <div class="product-card">
-        <div class="product-img-box">
-          💻
-          <span class="badge-ai">AI Verified</span>
-          <span class="badge-trade">Tukar Tambah</span>
+    <!-- Smartphone Frame (Centered on Desktop/Tablet, Fullscreen on Mobile) -->
+    <div class="phone-frame" role="application" aria-label="ReUse Apps Mobile Web">
+      <div class="phone-screen">
+        <!-- Decorative Phone Status / Notch Bar (Hidden on real mobile) -->
+        <div class="phone-notch-bar" aria-hidden="true">
+          <span>09:41</span>
+          <div class="phone-island">
+            <span class="phone-camera-dot"></span>
+          </div>
+          <span>5G • 100%</span>
         </div>
-        <div class="product-info">
-          <div class="product-title">MacBook Air M1 2020</div>
-          <div class="product-price">Rp 6.500.000</div>
-          <div class="product-meta">
-            <span class="condition-score">91/100 Excellent</span>
-            <span>📍 Jakarta Selatan</span>
+
+        <!-- App Top Header -->
+        <header class="app-topbar">
+          <div class="topbar-brand">
+            <div class="topbar-logo-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M7 19H4.815a1.83 1.83 0 0 1-1.57-.881 1.785 1.785 0 0 1-.043-1.784L7.197 9.5"/>
+                <path d="M11 19h8.185a1.83 1.83 0 0 0 1.57-.881 1.785 1.785 0 0 0 .043-1.784L16.803 9.5"/>
+                <path d="M11 5h2"/>
+                <path d="m14 9-2-4-2 4"/>
+              </svg>
+            </div>
+            <div>
+              <div class="topbar-title">ReUse Apps</div>
+              <div class="topbar-subtitle">Smart Circular Marketplace</div>
+            </div>
+          </div>
+
+          <div class="topbar-actions">
+            <button type="button" id="btn-topbar-points" class="points-pill-mini" aria-label="Lihat Saldo ReUse Points">
+              <span>🪙</span>
+              <span id="topbar-points-value">2.450</span>
+            </button>
+          </div>
+        </header>
+
+        <!-- Main Scrollable Viewport -->
+        <main class="app-content">
+          <!-- VIEW 1: REUSE POINTS (Default View) -->
+          <section id="view-points" class="view-section active" aria-label="ReUse Points">
+            <!-- Points Balance Card -->
+            <div class="balance-card">
+              <div class="balance-top">
+                <div>
+                  <div class="balance-label">Saldo ReUse Points Tersedia</div>
+                  <div class="balance-amount-row">
+                    <span id="points-balance-display" class="balance-number">2.450</span>
+                    <span class="balance-unit">Poin</span>
+                  </div>
+                </div>
+                <div class="balance-coin-badge" aria-hidden="true">🪙</div>
+              </div>
+              <div class="balance-chips">
+                <div class="balance-chip">
+                  ⏳ Pending Donasi: +<span id="points-pending-display">285</span> Poin (Menunggu Verifikasi)
+                </div>
+                <div class="balance-chip">
+                  🌿 Total Poin dari Donasi Barang: +<span id="points-donation-total">350</span> Poin
+                </div>
+              </div>
+            </div>
+
+            <!-- Interactive Earn Points Strip -->
+            <div class="card">
+              <div class="card-header-row">
+                <span class="card-title">Cara &amp; Aksi Dapat Poin</span>
+                <button type="button" id="btn-open-history-from-points" class="card-link-btn">
+                  Riwayat Poin &gt;
+                </button>
+              </div>
+              <div class="reward-subtitle" style="margin-bottom:4px;">
+                Coba aksi interaktif di bawah untuk menambah saldo poin (tersimpan otomatis di browser).
+              </div>
+              <div class="earn-actions-grid">
+                <button type="button" id="btn-claim-daily" class="earn-action-btn">
+                  <span class="earn-action-icon">📅</span>
+                  <span class="earn-action-title">Login Harian</span>
+                  <span id="btn-claim-daily-pts" class="earn-action-pts">+5 Poin</span>
+                </button>
+                <button type="button" id="btn-sim-donate" class="earn-action-btn">
+                  <span class="earn-action-icon">📦</span>
+                  <span class="earn-action-title">Donasi Barang</span>
+                  <span class="earn-action-pts">+150 Poin</span>
+                </button>
+                <button type="button" id="btn-sim-tx" class="earn-action-btn">
+                  <span class="earn-action-icon">🛍️</span>
+                  <span class="earn-action-title">Transaksi</span>
+                  <span class="earn-action-pts">+100 Poin</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Mangrove Spotlight Card -->
+            <div class="mangrove-card">
+              <div class="mangrove-top-row">
+                <span class="mangrove-pill">MY GREEN IMPACT • MANGROVE</span>
+                <button type="button" id="btn-open-mangrove-tab" class="mangrove-tracker-link">
+                  <span id="points-mangrove-count">Tracker (1) &gt;</span>
+                </button>
+              </div>
+              <div class="mangrove-body">
+                <div class="mangrove-icon-box" aria-hidden="true">🌴</div>
+                <div>
+                  <div class="mangrove-title">Donasi Tanam Pohon Mangrove</div>
+                  <div class="mangrove-desc">
+                    Tukar poin Anda menjadi bibit mangrove di kawasan pesisir lengkap dengan ID pelacakan &amp; status verifikasi mitra.
+                  </div>
+                </div>
+              </div>
+              <div class="mangrove-options-row">
+                <button type="button" id="btn-mangrove-single" class="btn-mangrove-outline">
+                  Tanam 1 (500 Poin)
+                </button>
+                <button type="button" id="btn-mangrove-pesisir" class="btn-mangrove-primary">
+                  Pesisir (1.800 Poin)
+                </button>
+              </div>
+            </div>
+
+            <!-- Active Voucher Cart Strip -->
+            <div id="points-active-voucher-strip" class="active-voucher-strip" style="display:none;">
+              <div class="active-voucher-text">
+                🎟️ <span id="points-active-voucher-label">1 Voucher aktif di Keranjang</span>
+              </div>
+              <button type="button" id="btn-open-cart-from-strip" class="card-link-btn">
+                Buka Keranjang &gt;
+              </button>
+            </div>
+
+            <!-- Categorized Rewards Section -->
+            <div class="section-heading">
+              <h2>Tukar Poin Kamu</h2>
+              <p>Pilih voucher belanja, shopping bag, produk eco-friendly, atau donasi sosial.</p>
+            </div>
+
+            <div id="reward-category-tabs" class="category-tabs" role="tablist" aria-label="Kategori Penukaran Poin"></div>
+            <div id="rewards-list-container" class="rewards-list"></div>
+          </section>
+
+          <!-- VIEW 2: BERANDA / MARKETPLACE -->
+          <section id="view-home" class="view-section" aria-label="Beranda Marketplace">
+            <div class="home-hero-banner">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                <span class="active-cart-tag">Halo, Andika 👋</span>
+                <span id="home-points-display" style="font-size:12px;font-weight:800;color:#166534;">2.450 Poin</span>
+              </div>
+              <div style="font-size:16px;font-weight:800;color:#0f172a;margin-bottom:4px;">
+                Barang Preloved Cerdas &amp; Terverifikasi AI
+              </div>
+              <div style="font-size:12px;color:#475569;margin-bottom:12px;line-height:1.45;">
+                Setiap transaksi &amp; donasi barang bekas memberi ReUse Points yang bisa ditukar voucher atau pohon mangrove.
+              </div>
+              <div style="display:flex;gap:8px;">
+                <button type="button" id="btn-home-to-points" class="btn-small-green" style="flex:1;padding:10px;">
+                  Tukar ReUse Points
+                </button>
+                <button type="button" id="btn-home-sim-donate" class="btn-small-green" style="flex:1;padding:10px;background:#ffffff;color:#166534;border:1px solid #86efac;">
+                  + Donasi Barang (+150)
+                </button>
+              </div>
+            </div>
+
+            <div class="section-heading">
+              <h2>Katalog Pilihan AI Verified</h2>
+              <p>Simulasikan pembelian untuk memperoleh +100 ReUse Points.</p>
+            </div>
+            <div id="home-products-grid" class="mini-product-grid"></div>
+          </section>
+
+          <!-- VIEW 3: MANGROVE TRACKER -->
+          <section id="view-mangrove" class="view-section" aria-label="Donasi Tanam Pohon Mangrove">
+            <div class="growth-card">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span class="mangrove-pill">ILUSTRASI FASE TUMBUH MANGROVE</span>
+              </div>
+              <div class="growth-canvas-box">
+                <div id="growth-emoji" class="growth-emoji-stage">🌱</div>
+                <div id="growth-caption" class="growth-stage-caption">Tahap 2 — Tunas hijau pertama</div>
+              </div>
+              <div id="growth-stage-pills" class="stage-pills"></div>
+            </div>
+
+            <div class="stats-grid-2x2">
+              <div class="stat-tile">
+                <div id="stat-mgr-points" class="stat-value">0</div>
+                <div class="stat-label">Poin Pohon Nyata</div>
+              </div>
+              <div class="stat-tile">
+                <div id="stat-mgr-total" class="stat-value">0</div>
+                <div class="stat-label">Kontribusi Saya</div>
+              </div>
+              <div class="stat-tile">
+                <div id="stat-mgr-verified" class="stat-value">0</div>
+                <div class="stat-label">Terverifikasi Tanam</div>
+              </div>
+              <div class="stat-tile">
+                <div id="stat-mgr-pending" class="stat-value">0</div>
+                <div class="stat-label">Menunggu Tanam</div>
+              </div>
+            </div>
+
+            <div class="section-heading">
+              <h2>Pilih Paket Tanam Mangrove</h2>
+              <p>Penukaran mencatat permintaan resmi sebelum bukti mitra diunggah.</p>
+            </div>
+            <div id="mangrove-packages-list" class="rewards-list"></div>
+
+            <div class="section-heading">
+              <h2>Pelacakan Kontribusi Mangrove</h2>
+              <p>Status nyata terpisah dari contoh demo yang bertanda DEMO.</p>
+            </div>
+            <div id="mangrove-trees-list" class="rewards-list"></div>
+          </section>
+
+          <!-- VIEW 4: KERANJANG VOUCHER AKTIF -->
+          <section id="view-cart" class="view-section" aria-label="Keranjang Voucher Aktif">
+            <div class="section-heading">
+              <h2>Keranjang Voucher Aktif</h2>
+              <p>Voucher yang sudah ditukar tidak dapat ditukar ulang dan siap dipakai saat checkout.</p>
+            </div>
+            <div id="cart-vouchers-list" class="rewards-list"></div>
+
+            <div id="cart-checkout-sim" class="card" style="display:none;">
+              <div class="card-header-row">
+                <span class="card-title">Simulasi Checkout Pesanan</span>
+                <span class="active-cart-tag">Escrow Aman</span>
+              </div>
+              <div class="history-row">
+                <span class="reward-subtitle">Belanja Barang Preloved</span>
+                <span class="history-title">Rp120.000</span>
+              </div>
+              <div class="history-row">
+                <span id="sim-checkout-voucher-name" class="reward-subtitle">Voucher Aktif</span>
+                <span id="sim-checkout-discount" class="history-delta-plus">-Rp15.000</span>
+              </div>
+              <div class="history-row">
+                <span class="card-title">Total Pembayaran</span>
+                <span id="sim-checkout-total" class="card-title" style="color:#166534;">Rp105.000</span>
+              </div>
+              <button type="button" id="btn-sim-checkout" class="btn-small-green" style="width:100%;padding:12px;margin-top:10px;font-size:13px;">
+                Selesaikan Checkout (+50 Poin)
+              </button>
+            </div>
+
+            <div class="card">
+              <div class="card-header-row">
+                <span class="card-title">Produk &amp; Donasi Tersimpan</span>
+              </div>
+              <div id="cart-other-rewards-list"></div>
+            </div>
+          </section>
+
+          <!-- VIEW 5: RIWAYAT POIN -->
+          <section id="view-history" class="view-section" aria-label="Riwayat Perolehan dan Penukaran Poin">
+            <div class="card" style="display:flex;justify-content:space-between;align-items:center;">
+              <div>
+                <div class="reward-subtitle">Saldo Tersimpan Lokal</div>
+                <div id="history-balance-summary" style="font-size:20px;font-weight:800;color:#166534;">2.450 Poin</div>
+              </div>
+              <button type="button" id="btn-reset-demo-history" class="btn-reset-demo">
+                ↺ Reset Saldo
+              </button>
+            </div>
+
+            <div class="card">
+              <div class="card-header-row">
+                <span class="card-title">Riwayat Poin Donasi &amp; Transaksi</span>
+              </div>
+              <div id="points-history-list"></div>
+            </div>
+          </section>
+        </main>
+
+        <!-- Bottom Navigation Bar -->
+        <nav class="bottom-nav" aria-label="Navigasi Utama ReUse">
+          <button type="button" class="nav-item" data-nav="home">
+            <span class="nav-icon-wrap">🏠</span>
+            <span>Beranda</span>
+          </button>
+          <button type="button" class="nav-item active" data-nav="points">
+            <span class="nav-icon-wrap">🪙</span>
+            <span>Poin</span>
+          </button>
+          <button type="button" class="nav-item" data-nav="mangrove">
+            <span class="nav-icon-wrap">🌴</span>
+            <span>Mangrove</span>
+          </button>
+          <button type="button" class="nav-item" data-nav="cart">
+            <span class="nav-icon-wrap">
+              🎟️
+              <span id="nav-cart-badge" class="nav-badge" style="display:none;">0</span>
+            </span>
+            <span>Keranjang</span>
+          </button>
+          <button type="button" class="nav-item" data-nav="history">
+            <span class="nav-icon-wrap">📜</span>
+            <span>Riwayat</span>
+          </button>
+        </nav>
+
+        <!-- Confirmation Modal -->
+        <div id="confirm-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+          <div class="modal-sheet">
+            <h3 id="modal-title" class="modal-title">Konfirmasi Penukaran</h3>
+            <p id="modal-body" class="modal-body"></p>
+            <div id="modal-notice" class="modal-notice"></div>
+            <div class="modal-actions">
+              <button type="button" id="modal-cancel-btn" class="btn-modal-cancel">Batal</button>
+              <button type="button" id="modal-confirm-btn" class="btn-modal-confirm">Konfirmasi</button>
+            </div>
           </div>
         </div>
-      </div>
 
-      <!-- Item 2 -->
-      <div class="product-card">
-        <div class="product-img-box">
-          🎧
-          <span class="badge-ai">AI Verified</span>
-        </div>
-        <div class="product-info">
-          <div class="product-title">Sony WH-1000XM4 ANC</div>
-          <div class="product-price">Rp 1.250.000</div>
-          <div class="product-meta">
-            <span class="condition-score">88/100 Very Good</span>
-            <span>📍 Jakarta Pusat</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Item 3 -->
-      <div class="product-card">
-        <div class="product-img-box">
-          🎮
-          <span class="badge-ai">AI Verified</span>
-          <span class="badge-trade">Tukar Tambah</span>
-        </div>
-        <div class="product-info">
-          <div class="product-title">Nintendo Switch OLED White</div>
-          <div class="product-price">Rp 3.100.000</div>
-          <div class="product-meta">
-            <span class="condition-score">94/100 Excellent</span>
-            <span>📍 Bandung</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Item 4 -->
-      <div class="product-card">
-        <div class="product-img-box">
-          💻
-          <span class="badge-ai">AI Verified</span>
-          <span class="badge-trade">Tukar Tambah</span>
-        </div>
-        <div class="product-info">
-          <div class="product-title">Lenovo ThinkPad E14 Gen 2</div>
-          <div class="product-price">Rp 4.950.000</div>
-          <div class="product-meta">
-            <span class="condition-score">89/100 Very Good</span>
-            <span>📍 Jakarta Pusat</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Item 5 -->
-      <div class="product-card">
-        <div class="product-img-box">
-          👕
-          <span class="badge-ai">AI Verified</span>
-        </div>
-        <div class="product-info">
-          <div class="product-title">Kemeja Flannel Tartan Uniqlo L</div>
-          <div class="product-price">Rp 120.000</div>
-          <div class="product-meta">
-            <span class="condition-score">95/100 Like New</span>
-            <span>📍 Jakarta Selatan</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Item 6 -->
-      <div class="product-card">
-        <div class="product-img-box">
-          ⌚
-          <span class="badge-ai">AI Verified</span>
-        </div>
-        <div class="product-info">
-          <div class="product-title">Apple Watch Series 6 44mm GPS</div>
-          <div class="product-price">Rp 2.100.000</div>
-          <div class="product-meta">
-            <span class="condition-score">90/100 Excellent</span>
-            <span>📍 Jakarta Barat</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Item 7 -->
-      <div class="product-card">
-        <div class="product-img-box">
-          🖱️
-          <span class="badge-ai">AI Verified</span>
-        </div>
-        <div class="product-info">
-          <div class="product-title">Logitech MX Master 3</div>
-          <div class="product-price">Rp 850.000</div>
-          <div class="product-meta">
-            <span class="condition-score">92/100 Excellent</span>
-            <span>📍 Jakarta Selatan</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Item 8 -->
-      <div class="product-card">
-        <div class="product-img-box">
-          🪑
-          <span class="badge-ai">AI Verified</span>
-          <span class="badge-trade">Tukar Tambah</span>
-        </div>
-        <div class="product-info">
-          <div class="product-title">Kursi Kerja Ergonomis Mesh</div>
-          <div class="product-price">Rp 750.000</div>
-          <div class="product-meta">
-            <span class="condition-score">87/100 Very Good</span>
-            <span>📍 Tangerang</span>
-          </div>
+        <!-- Toast Feedback Banner -->
+        <div id="app-toast" class="toast-banner" role="status" aria-live="polite">
+          <span>🌿</span>
+          <span id="app-toast-text"></span>
         </div>
       </div>
     </div>
-  </section>
+  </div>
 
-  <!-- Download & Developer Guide -->
-  <section id="download" class="guide-box">
-    <h3>⚙️ Cara Menjalankan & Membangun Aplikasi Android ReUse</h3>
-    <p style="color: var(--text-muted); font-size: 14px; margin-bottom: 16px;">
-      Repository ini adalah aplikasi <strong>Android Native (Kotlin + Jetpack Compose)</strong>. Anda dapat meng-compile APK secara langsung melalui terminal atau Android Studio:
-    </p>
-
-    <strong>1. Build APK Debug dengan Gradle:</strong>
-    <div class="code-block">
-# Di direktori root proyek:
-./gradlew assembleDebug
-
-# Lokasi output APK yang dihasilkan:
-app/build/outputs/apk/debug/app-debug.apk
-    </div>
-
-    <strong>2. Build APK Release:</strong>
-    <div class="code-block">
-./gradlew assembleRelease
-    </div>
-
-    <strong>3. Catatan Deployment Vercel:</strong>
-    <p style="color: var(--text-muted); font-size: 14px; margin-top: 6px;">
-      Vercel telah dikonfigurasikan otomatis untuk menyajikan portal web showcase ini (melalui <code>vercel.json</code>). Untuk pipeline build APK otomatis di cloud, Anda dapat mengaktifkan GitHub Actions yang sudah disediakan di folder <code>.github/workflows/</code>.
-    </p>
-  </section>
-
-  <!-- Footer -->
-  <footer>
-    <p>&copy; 2026 ReUse App — Secondhand Marketplace. Built with Kotlin & Jetpack Compose.</p>
-  </footer>
+  <script src="app.js"></script>
 </body>
 </html>
