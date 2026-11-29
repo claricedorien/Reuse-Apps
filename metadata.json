@@ -1,0 +1,8 @@
+{
+  "name": "ReUse Apps",
+  "description": "ReUse - Secondhand Marketplace with AI Assistant, Condition Quality Check, Trade, and Donation Leaderboard",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
