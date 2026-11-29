@@ -309,6 +309,15 @@ fun ProfileScreen(
                     Divider(color = Color(0xFFF1F5F9), modifier = Modifier.padding(vertical = 8.dp))
 
                     ProfileMenuRow(
+                        icon = Icons.Default.Park,
+                        iconColor = Color(0xFF1D4030),
+                        title = "My Green Impact — Tree Tracker",
+                        subtitle = "Lacak kontribusi tanam pohon dari ReUse Points",
+                        onClick = { viewModel.openMyGreenImpact() }
+                    )
+                    Divider(color = Color(0xFFF1F5F9), modifier = Modifier.padding(vertical = 8.dp))
+
+                    ProfileMenuRow(
                         icon = Icons.Default.AutoAwesome,
                         iconColor = ReUseAIPurple,
                         title = "AI Assistant",

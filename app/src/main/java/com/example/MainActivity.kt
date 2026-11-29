@@ -48,6 +48,10 @@ fun ReUseApp(viewModel: ReUseViewModel = viewModel()) {
     val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
 
+    LaunchedEffect(uiState.isLoggedIn, uiState.currentUserEmail) {
+        viewModel.initTreeTracker(context)
+    }
+
     // Toast / Snackbar notification listener
     LaunchedEffect(uiState.toastMessage) {
         uiState.toastMessage?.let { msg ->
@@ -134,6 +138,9 @@ fun ReUseApp(viewModel: ReUseViewModel = viewModel()) {
                     AppScreen.MERCHANT_CHAT -> MerchantChatScreen(viewModel = viewModel)
                     AppScreen.MY_ORDERS -> MyOrdersScreen(viewModel = viewModel)
                     AppScreen.ORDER_DETAIL -> OrderDetailScreen(viewModel = viewModel)
+                    AppScreen.MY_GREEN_IMPACT -> MyGreenImpactScreen(viewModel = viewModel)
+                    AppScreen.TREE_DETAIL -> TreeDetailScreen(viewModel = viewModel)
+                    AppScreen.TREE_ADMIN -> TreeAdminScreen(viewModel = viewModel)
                     else -> HomeScreen(viewModel = viewModel)
                 }
             }

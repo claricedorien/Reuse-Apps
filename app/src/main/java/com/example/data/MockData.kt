@@ -409,14 +409,24 @@ object MockData {
     )
 
     val rewardsList = listOf(
+        // --- VOUCHER ---
         Reward(
-            id = "voucher_10k",
-            title = "Voucher Diskon Rp10.000",
-            subtitle = "Min. belanja Rp50.000 di semua toko ReUse",
-            pointsCost = 1000,
+            id = "voucher_shopping_bag",
+            title = "Voucher Tukar Shopping Bag ReUse",
+            subtitle = "Gratis 1 Eco Canvas Shopping Bag di ReUse Hub & mitra",
+            pointsCost = 300,
             type = RewardType.VOUCHER,
-            discountAmount = 10000L,
-            badge = "10RB"
+            discountAmount = 25000L,
+            badge = "BAG"
+        ),
+        Reward(
+            id = "voucher_belanja_15k",
+            title = "Voucher Belanja Rp15.000",
+            subtitle = "Potongan langsung min. belanja Rp40.000 di semua kategori",
+            pointsCost = 600,
+            type = RewardType.VOUCHER,
+            discountAmount = 15000L,
+            badge = "15RB"
         ),
         Reward(
             id = "voucher_ongkir",
@@ -428,6 +438,24 @@ object MockData {
             badge = "FREE"
         ),
         Reward(
+            id = "voucher_10k",
+            title = "Voucher Diskon Rp10.000",
+            subtitle = "Min. belanja Rp50.000 di semua toko ReUse",
+            pointsCost = 1000,
+            type = RewardType.VOUCHER,
+            discountAmount = 10000L,
+            badge = "10RB"
+        ),
+        Reward(
+            id = "voucher_belanja_50k",
+            title = "Voucher Belanja Fashion Rp50.000",
+            subtitle = "Min. belanja Rp150.000 kategori Fashion, Sepatu & Aksesoris",
+            pointsCost = 1800,
+            type = RewardType.VOUCHER,
+            discountAmount = 50000L,
+            badge = "50RB"
+        ),
+        Reward(
             id = "voucher_25k",
             title = "Voucher Diskon Rp25.000",
             subtitle = "Min. belanja Rp100.000 kategori Elektronik & Gadget",
@@ -436,13 +464,31 @@ object MockData {
             discountAmount = 25000L,
             badge = "25RB"
         ),
+
+        // --- PRODUK ---
         Reward(
-            id = "reward_earbuds",
-            title = "Earbuds TWS Wireless",
-            subtitle = "Audio jernih, Bluetooth 5.3, casing eco-friendly",
-            pointsCost = 5000,
+            id = "reward_shopping_bag",
+            title = "ReUse Eco Shopping Bag Kanvas",
+            subtitle = "Tas belanja lipat bahan kanvas daur ulang, kuat hingga 15kg",
+            pointsCost = 400,
             type = RewardType.PRODUK,
-            badge = "TWS"
+            badge = "BAG"
+        ),
+        Reward(
+            id = "reward_cutlery_set",
+            title = "Set Alat Makan Bambu & Pouch",
+            subtitle = "Sendok, garpu, sumpit & sedotan stainless dalam pouch katun",
+            pointsCost = 650,
+            type = RewardType.PRODUK,
+            badge = "ECO"
+        ),
+        Reward(
+            id = "reward_pouch_gadget",
+            title = "Organizer Pouch Laptop & Kabel",
+            subtitle = "Bahan kain RPET daur ulang botol plastik, tahan percikan air",
+            pointsCost = 1200,
+            type = RewardType.PRODUK,
+            badge = "POUCH"
         ),
         Reward(
             id = "reward_tumbler",
@@ -453,12 +499,54 @@ object MockData {
             badge = "ECO"
         ),
         Reward(
+            id = "reward_earbuds",
+            title = "Earbuds TWS Wireless",
+            subtitle = "Audio jernih, Bluetooth 5.3, casing eco-friendly",
+            pointsCost = 5000,
+            type = RewardType.PRODUK,
+            badge = "TWS"
+        ),
+
+        // --- DONASI ---
+        Reward(
+            id = "reward_donasi_buku",
+            title = "Donasi 1 Paket Buku Anak",
+            subtitle = "Disalurkan ke taman baca & perpustakaan komunitas daerah",
+            pointsCost = 400,
+            type = RewardType.DONASI,
+            badge = "BOOK"
+        ),
+        Reward(
+            id = "reward_donasi_makanan",
+            title = "Donasi Paket Pangan Keluarga",
+            subtitle = "Bantu 1 keluarga prasejahtera melalui mitra pangan ReUse",
+            pointsCost = 800,
+            type = RewardType.DONASI,
+            badge = "CARE"
+        ),
+        Reward(
+            id = "reward_donasi_listrik",
+            title = "Donasi Lampu Tenaga Surya",
+            subtitle = "Penerangan ramah lingkungan untuk sekolah di wilayah terpencil",
+            pointsCost = 1100,
+            type = RewardType.DONASI,
+            badge = "SOLAR"
+        ),
+        Reward(
             id = "reward_pohon",
             title = "Donasi Tanam 1 Pohon Mangrove",
             subtitle = "Ditanam atas namamu di pesisir Jawa & sertifikat digital",
             pointsCost = 1500,
             type = RewardType.DONASI,
             badge = "TREE"
+        ),
+        Reward(
+            id = "reward_donasi_sampah",
+            title = "Aksi Bersih Sungai & Pesisir",
+            subtitle = "Mendanai pembersihan 10kg sampah plastik di sungai & pantai",
+            pointsCost = 1800,
+            type = RewardType.DONASI,
+            badge = "CLEAN"
         )
     )
 

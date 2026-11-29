@@ -6,6 +6,8 @@ import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.MockData
+import com.example.data.TreeTrackerRepository
+import com.example.data.local.ReUseDatabase
 import com.example.model.AiQualityInspectionResult
 import com.example.model.CartItem
 import com.example.model.ChatMessage
@@ -32,15 +34,22 @@ import com.example.model.Reward
 import com.example.model.SenderType
 import com.example.model.UploadedProductImage
 import com.example.model.OfferedTradeItem
+import com.example.model.PlantingCampaign
+import com.example.model.RedeemTreeResult
 import com.example.model.TopUpPayer
 import com.example.model.TradeAiAssessment
 import com.example.model.TradeAgreement
 import com.example.model.TradeNegotiationEvent
 import com.example.model.TradeProposal
 import com.example.model.TradeStatus
+import com.example.model.TreeContribution
+import com.example.model.TreeGrowthStage
+import com.example.model.TreeTrackerStats
+import com.example.model.TreeTrackingStatus
 import com.example.util.GeminiVisionService
 import com.example.util.ImageUploadHelper
 import com.example.util.TradeStorageHelper
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -71,7 +80,10 @@ enum class AppScreen {
     TRADE_DISCOVERY,
     TRADE_PROPOSAL,
     TRADE_MANAGEMENT,
-    TRADE_DETAIL
+    TRADE_DETAIL,
+    MY_GREEN_IMPACT,
+    TREE_DETAIL,
+    TREE_ADMIN
 }
 
 data class ReUseUiState(
@@ -175,7 +187,20 @@ data class ReUseUiState(
     val donationContactPhone: String = "0812-3456-7890",
     val donationDeliveryNotes: String = "",
     val rewardTransactions: List<RewardTransaction> = MockData.sampleRewardTransactions,
-    val donationNotifications: List<DonationNotification> = MockData.sampleDonationNotifications
+    val donationNotifications: List<DonationNotification> = MockData.sampleDonationNotifications,
+    // --- ReUse Tree Tracker — My Green Impact State ---
+    val treePointsRequired: Int = TreeTrackerRepository.DEFAULT_POINTS_PER_TREE,
+    val realTreeContributions: List<TreeContribution> = emptyList(),
+    val demoTreeContributions: List<TreeContribution> = emptyList(),
+    val adminTreeContributions: List<TreeContribution> = emptyList(),
+    val plantingCampaigns: List<PlantingCampaign> = emptyList(),
+    val selectedTreeContribution: TreeContribution? = null,
+    val isTreeDemoMode: Boolean = false,
+    val isTreeAdminAuthorized: Boolean = false,
+    val isRedeemingTree: Boolean = false,
+    val treeRedeemError: String? = null,
+    val lastRedeemedTreeSuccess: TreeContribution? = null,
+    val activeGrowthPreviewStage: TreeGrowthStage = TreeGrowthStage.SEED
 ) {
     val pendingDonationPoints: Int
         get() = donations
@@ -184,12 +209,30 @@ data class ReUseUiState(
 
     val totalPointsEarnedFromDonations: Int
         get() = rewardTransactions.sumOf { it.points }
+
+    val treeTrackerStats: TreeTrackerStats
+        get() = TreeTrackerStats(
+            totalPointsRedeemed = realTreeContributions.sumOf { it.redemption.pointsSpent },
+            totalContributions = realTreeContributions.size,
+            verifiedPlantedCount = realTreeContributions.count {
+                it.redemption.status == TreeTrackingStatus.PLANTING_VERIFIED ||
+                    it.redemption.status == TreeTrackingStatus.GROWTH_UPDATE_AVAILABLE
+            },
+            pendingContributionsCount = realTreeContributions.count {
+                it.redemption.status != TreeTrackingStatus.PLANTING_VERIFIED &&
+                    it.redemption.status != TreeTrackingStatus.GROWTH_UPDATE_AVAILABLE
+            }
+        )
 }
 
 class ReUseViewModel : ViewModel() {
 
     private val _uiState = MutableStateFlow(ReUseUiState())
     val uiState: StateFlow<ReUseUiState> = _uiState.asStateFlow()
+
+    private var treeRepository: TreeTrackerRepository? = null
+    private var treeJobs: MutableList<Job> = mutableListOf()
+    private var initializedUserId: String? = null
 
     fun completeSplash(alreadyLoggedIn: Boolean, savedName: String?, savedEmail: String?, savedHandle: String?) {
         _uiState.update { current ->
@@ -601,10 +644,13 @@ class ReUseViewModel : ViewModel() {
     }
 
     fun claimDailyLogin() {
+        var newBalanceToSync: Int? = null
         _uiState.update { current ->
             if (!current.claimedDailyLogin) {
+                val updatedPoints = current.userPoints + 5
+                newBalanceToSync = updatedPoints
                 current.copy(
-                    userPoints = current.userPoints + 5,
+                    userPoints = updatedPoints,
                     claimedDailyLogin = true,
                     toastMessage = "Berhasil klaim +5 ReUse Points harian!"
                 )
@@ -612,22 +658,51 @@ class ReUseViewModel : ViewModel() {
                 current.copy(toastMessage = "Poin harian sudah diklaim hari ini.")
             }
         }
+        newBalanceToSync?.let { bal ->
+            val repo = treeRepository ?: return
+            val uid = currentUserIdKey()
+            viewModelScope.launch {
+                repo.syncWalletBalance(uid, bal, "Daily Login Bonus", "daily_${System.currentTimeMillis()}")
+            }
+        }
     }
 
     fun redeemReward(reward: Reward) {
+        var newBalanceToSync: Int? = null
         _uiState.update { current ->
-            if (current.userPoints >= reward.pointsCost) {
+            val latest = current.rewards.find { it.id == reward.id } ?: reward
+            if (latest.isRedeemed) {
+                return@update current.copy(toastMessage = "${latest.title} sudah pernah ditukar.")
+            }
+            if (current.userPoints >= latest.pointsCost) {
+                val updatedPoints = (current.userPoints - latest.pointsCost).coerceAtLeast(0)
+                newBalanceToSync = updatedPoints
                 val updatedRewards = current.rewards.map {
-                    if (it.id == reward.id) it.copy(isRedeemed = true) else it
+                    if (it.id == latest.id) it.copy(isRedeemed = true) else it
+                }
+                val successMsg = when (latest.type) {
+                    com.example.model.RewardType.VOUCHER ->
+                        "Berhasil menukar ${latest.title}! Otomatis siap dipakai di Keranjang."
+                    com.example.model.RewardType.PRODUK ->
+                        "Berhasil menukar ${latest.title}! Hadiah sedang diproses untuk pengiriman."
+                    com.example.model.RewardType.DONASI ->
+                        "Terima kasih! Kontribusi ${latest.title} berhasil dicatat."
                 }
                 current.copy(
-                    userPoints = current.userPoints - reward.pointsCost,
+                    userPoints = updatedPoints,
                     rewards = updatedRewards,
-                    appliedVoucher = if (reward.type == com.example.model.RewardType.VOUCHER) reward else current.appliedVoucher,
-                    toastMessage = "Berhasil menukar ${reward.title}!"
+                    appliedVoucher = if (latest.type == com.example.model.RewardType.VOUCHER) latest.copy(isRedeemed = true) else current.appliedVoucher,
+                    toastMessage = successMsg
                 )
             } else {
                 current.copy(toastMessage = "Poin tidak mencukupi untuk menukar reward ini.")
+            }
+        }
+        newBalanceToSync?.let { bal ->
+            val repo = treeRepository ?: return
+            val uid = currentUserIdKey()
+            viewModelScope.launch {
+                repo.syncWalletBalance(uid, bal, "Redeem ${reward.title}", "rew_${reward.id}_${System.currentTimeMillis()}")
             }
         }
     }
@@ -1741,6 +1816,465 @@ class ReUseViewModel : ViewModel() {
                 currentScreen = AppScreen.MY_ORDERS,
                 toastMessage = "Pesanan #$orderNumber berhasil dibuat! Dana diamankan dalam sistem Escrow ReUse."
             )
+        }
+    }
+
+    // =========================================================================
+    // REUSE TREE TRACKER — MY GREEN IMPACT WORKFLOW
+    // =========================================================================
+
+    private fun currentUserIdKey(): String {
+        return _uiState.value.currentUserEmail
+            .trim()
+            .lowercase()
+            .ifBlank { "user_andika" }
+    }
+
+    fun initTreeTracker(context: Context) {
+        val userId = currentUserIdKey()
+        if (treeRepository != null && initializedUserId == userId) {
+            return
+        }
+        val db = ReUseDatabase.getInstance(context.applicationContext)
+        val repo = treeRepository ?: TreeTrackerRepository(db.treeTrackerDao()).also {
+            treeRepository = it
+        }
+        initializedUserId = userId
+
+        treeJobs.forEach { it.cancel() }
+        treeJobs.clear()
+
+        treeJobs += viewModelScope.launch {
+            val dao = db.treeTrackerDao()
+            val existingWallet = dao.getWallet(userId)
+            repo.initializeDefaultsIfNeeded(userId, _uiState.value.userPoints)
+            if (existingWallet != null) {
+                _uiState.update { it.copy(userPoints = existingWallet.availablePoints) }
+            }
+
+            treeJobs += launch {
+                repo.observePointsPerTree().collect { pts ->
+                    _uiState.update { it.copy(treePointsRequired = pts) }
+                }
+            }
+
+            treeJobs += launch {
+                repo.observeCampaigns().collect { campaigns ->
+                    _uiState.update { it.copy(plantingCampaigns = campaigns) }
+                }
+            }
+
+            treeJobs += launch {
+                repo.observeRealContributionsForUser(userId).collect { list ->
+                    _uiState.update { current ->
+                        val updatedSelected = current.selectedTreeContribution?.let { sel ->
+                            list.find { it.redemption.id == sel.redemption.id }
+                                ?: current.demoTreeContributions.find { it.redemption.id == sel.redemption.id }
+                                ?: sel
+                        }
+                        current.copy(
+                            realTreeContributions = list,
+                            selectedTreeContribution = updatedSelected
+                        )
+                    }
+                }
+            }
+
+            treeJobs += launch {
+                repo.observeDemoContributions().collect { demoList ->
+                    _uiState.update { current ->
+                        val updatedSelected = current.selectedTreeContribution?.let { sel ->
+                            demoList.find { it.redemption.id == sel.redemption.id }
+                                ?: current.realTreeContributions.find { it.redemption.id == sel.redemption.id }
+                                ?: sel
+                        }
+                        current.copy(
+                            demoTreeContributions = demoList,
+                            selectedTreeContribution = updatedSelected
+                        )
+                    }
+                }
+            }
+
+            treeJobs += launch {
+                repo.observeWalletPoints(userId).collect { walletPts ->
+                    if (walletPts != null && _uiState.value.userPoints != walletPts) {
+                        // Sync external point changes (from marketplace/donations) into wallet
+                        if (!_uiState.value.isRedeemingTree) {
+                            repo.syncWalletBalance(
+                                userId = userId,
+                                newBalance = _uiState.value.userPoints,
+                                reason = "ReUse Wallet Sync",
+                                referenceId = "sync_${System.currentTimeMillis()}"
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    fun openMyGreenImpact(demoMode: Boolean? = null) {
+        _uiState.update { current ->
+            val newStack = if (current.currentScreen != AppScreen.MY_GREEN_IMPACT) {
+                (current.backStack + current.currentScreen).takeLast(15)
+            } else current.backStack
+            val nextDemo = demoMode ?: current.isTreeDemoMode
+            val defaultStage = if (nextDemo) {
+                current.demoTreeContributions.firstOrNull()?.illustrativeStage ?: TreeGrowthStage.GROWING_TREE
+            } else {
+                current.realTreeContributions.firstOrNull()?.illustrativeStage ?: TreeGrowthStage.SEED
+            }
+            current.copy(
+                isTreeDemoMode = nextDemo,
+                activeGrowthPreviewStage = defaultStage,
+                previousScreen = current.currentScreen,
+                backStack = newStack,
+                currentScreen = AppScreen.MY_GREEN_IMPACT
+            )
+        }
+    }
+
+    fun openTreeDetail(contribution: TreeContribution) {
+        _uiState.update { current ->
+            val newStack = if (current.currentScreen != AppScreen.TREE_DETAIL) {
+                (current.backStack + current.currentScreen).takeLast(15)
+            } else current.backStack
+            current.copy(
+                selectedTreeContribution = contribution,
+                activeGrowthPreviewStage = contribution.illustrativeStage,
+                previousScreen = current.currentScreen,
+                backStack = newStack,
+                currentScreen = AppScreen.TREE_DETAIL
+            )
+        }
+    }
+
+    fun openTreeAdmin() {
+        _uiState.update { current ->
+            val newStack = if (current.currentScreen != AppScreen.TREE_ADMIN) {
+                (current.backStack + current.currentScreen).takeLast(15)
+            } else current.backStack
+            current.copy(
+                previousScreen = current.currentScreen,
+                backStack = newStack,
+                currentScreen = AppScreen.TREE_ADMIN
+            )
+        }
+    }
+
+    fun setTreeDemoMode(enabled: Boolean) {
+        _uiState.update { current ->
+            val stage = if (enabled) {
+                current.demoTreeContributions.firstOrNull()?.illustrativeStage ?: TreeGrowthStage.GROWING_TREE
+            } else {
+                current.realTreeContributions.firstOrNull()?.illustrativeStage ?: TreeGrowthStage.SEED
+            }
+            current.copy(isTreeDemoMode = enabled, activeGrowthPreviewStage = stage)
+        }
+    }
+
+    fun setPreviewGrowthStage(stage: TreeGrowthStage) {
+        _uiState.update { it.copy(activeGrowthPreviewStage = stage) }
+    }
+
+    fun authorizeTreeAdminRole(context: Context, authorized: Boolean) {
+        initTreeTracker(context)
+        val repo = treeRepository ?: return
+        _uiState.update { it.copy(isTreeAdminAuthorized = authorized) }
+        if (authorized) {
+            viewModelScope.launch {
+                repo.observeAllContributionsForAdmin(isAdminAuthorized = true).collect { all ->
+                    if (_uiState.value.isTreeAdminAuthorized) {
+                        _uiState.update { it.copy(adminTreeContributions = all) }
+                    }
+                }
+            }
+        } else {
+            _uiState.update { it.copy(adminTreeContributions = emptyList()) }
+        }
+    }
+
+    fun clearTreeRedeemFeedback() {
+        _uiState.update { it.copy(treeRedeemError = null, lastRedeemedTreeSuccess = null) }
+    }
+
+    fun redeemPointsForTree(context: Context, idempotencyKey: String) {
+        val current = _uiState.value
+        if (!current.isLoggedIn) {
+            _uiState.update { it.copy(treeRedeemError = "Please sign in to redeem ReUse Points for tree planting.") }
+            return
+        }
+        if (current.isRedeemingTree) return
+
+        initTreeTracker(context)
+        val repo = treeRepository ?: return
+        val userId = currentUserIdKey()
+
+        if (current.userPoints < current.treePointsRequired) {
+            _uiState.update {
+                it.copy(
+                    treeRedeemError = "Not enough ReUse Points. Keep reusing to grow your impact!"
+                )
+            }
+            return
+        }
+
+        _uiState.update { it.copy(isRedeemingTree = true, treeRedeemError = null) }
+
+        viewModelScope.launch {
+            // Ensure wallet is synced with latest UI balance before atomic deduction
+            repo.syncWalletBalance(
+                userId = userId,
+                newBalance = current.userPoints,
+                reason = "Pre-Redeem Wallet Sync",
+                referenceId = "pre_$idempotencyKey"
+            )
+
+            when (val result = repo.redeemPointsForTree(userId = userId, idempotencyKey = idempotencyKey)) {
+                is RedeemTreeResult.Success -> {
+                    val treeId = result.contribution.redemption.treeId
+                    val notif = DonationNotification(
+                        id = "notif_tree_${UUID.randomUUID().toString().take(8)}",
+                        title = "Tree Planting Redemption Successful 🌱",
+                        message = "Your tree planting redemption was successful! Tracking ID: $treeId (${result.contribution.redemption.pointsSpent} Points).",
+                        donationId = treeId,
+                        timestamp = "Baru saja",
+                        isRead = false,
+                        type = "TREE_REDEEMED"
+                    )
+                    _uiState.update { state ->
+                        state.copy(
+                            isRedeemingTree = false,
+                            userPoints = result.newBalance,
+                            lastRedeemedTreeSuccess = result.contribution,
+                            isTreeDemoMode = false,
+                            donationNotifications = listOf(notif) + state.donationNotifications,
+                            toastMessage = "Your tree planting redemption was successful! ($treeId)"
+                        )
+                    }
+                }
+                is RedeemTreeResult.InsufficientPoints -> {
+                    _uiState.update {
+                        it.copy(
+                            isRedeemingTree = false,
+                            treeRedeemError = "Not enough ReUse Points. Keep reusing to grow your impact!"
+                        )
+                    }
+                }
+                is RedeemTreeResult.DuplicateRequest -> {
+                    _uiState.update {
+                        it.copy(
+                            isRedeemingTree = false,
+                            treeRedeemError = result.message
+                        )
+                    }
+                }
+                is RedeemTreeResult.Error -> {
+                    _uiState.update {
+                        it.copy(
+                            isRedeemingTree = false,
+                            treeRedeemError = result.message
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    fun redeemDemoTree(context: Context) {
+        initTreeTracker(context)
+        val repo = treeRepository ?: return
+        viewModelScope.launch {
+            val demoContribution = repo.createDemoRedemption()
+            _uiState.update {
+                it.copy(
+                    isTreeDemoMode = true,
+                    activeGrowthPreviewStage = TreeGrowthStage.SEED,
+                    toastMessage = "[DEMO] Created ${demoContribution.redemption.treeId} (no real points deducted)."
+                )
+            }
+        }
+    }
+
+    fun advanceDemoTreeStep(context: Context, redemptionId: String) {
+        initTreeTracker(context)
+        val repo = treeRepository ?: return
+        viewModelScope.launch {
+            repo.advanceDemoContributionStep(redemptionId)
+        }
+    }
+
+    fun adminUpdatePointsPerTree(newPoints: Int) {
+        val current = _uiState.value
+        val repo = treeRepository ?: return
+        viewModelScope.launch {
+            val res = repo.updatePointsPerTreeConfig(
+                newPoints = newPoints,
+                actorId = current.currentUserHandle,
+                isAuthorizedAdmin = current.isTreeAdminAuthorized
+            )
+            res.onSuccess { updated ->
+                _uiState.update { it.copy(toastMessage = "Required points per tree updated to $updated Points.") }
+            }.onFailure { err ->
+                _uiState.update { it.copy(toastMessage = err.message ?: "Unauthorized action.") }
+            }
+        }
+    }
+
+    fun adminAssignCampaign(redemptionId: String, campaignId: String) {
+        val current = _uiState.value
+        val repo = treeRepository ?: return
+        val target = current.adminTreeContributions.find { it.redemption.id == redemptionId }
+        viewModelScope.launch {
+            val res = repo.adminAssignCampaignAndSchedule(
+                redemptionId = redemptionId,
+                campaignId = campaignId,
+                actorId = current.currentUserHandle,
+                isAuthorizedAdmin = current.isTreeAdminAuthorized
+            )
+            res.onSuccess {
+                if (target != null && !target.redemption.isDemo) {
+                    addTreeNotification(
+                        treeId = target.redemption.treeId,
+                        title = "Planting Scheduled 📅",
+                        message = "Your tree planting has been scheduled.",
+                        type = "TREE_SCHEDULED"
+                    )
+                }
+                _uiState.update { it.copy(toastMessage = "Planting campaign assigned and scheduled.") }
+            }.onFailure { err ->
+                _uiState.update { it.copy(toastMessage = err.message ?: "Failed to schedule planting.") }
+            }
+        }
+    }
+
+    fun adminRecordPlanting(
+        redemptionId: String,
+        species: String,
+        plantingDate: String,
+        plantingRegion: String,
+        partnerName: String,
+        latitude: Double?,
+        longitude: Double?,
+        observationNotes: String,
+        imageUriString: String?,
+        demoDrawableName: String?
+    ) {
+        val current = _uiState.value
+        val repo = treeRepository ?: return
+        val target = current.adminTreeContributions.find { it.redemption.id == redemptionId }
+        viewModelScope.launch {
+            val res = repo.adminRecordPlantingAndEvidence(
+                redemptionId = redemptionId,
+                species = species,
+                plantingDate = plantingDate,
+                plantingRegion = plantingRegion,
+                partnerName = partnerName,
+                latitude = latitude,
+                longitude = longitude,
+                observationNotes = observationNotes,
+                imageUriString = imageUriString,
+                demoDrawableName = demoDrawableName,
+                actorId = current.currentUserHandle,
+                isAuthorizedAdmin = current.isTreeAdminAuthorized
+            )
+            res.onSuccess {
+                if (target != null && !target.redemption.isDemo) {
+                    addTreeNotification(
+                        treeId = target.redemption.treeId,
+                        title = "Tree Planted 🌱",
+                        message = "Your tree has been planted!",
+                        type = "TREE_PLANTED"
+                    )
+                }
+                _uiState.update { it.copy(toastMessage = "Planting record & evidence submitted.") }
+            }.onFailure { err ->
+                _uiState.update { it.copy(toastMessage = err.message ?: "Failed to record planting.") }
+            }
+        }
+    }
+
+    fun adminVerifyPlanting(redemptionId: String, verificationNotes: String) {
+        val current = _uiState.value
+        val repo = treeRepository ?: return
+        val target = current.adminTreeContributions.find { it.redemption.id == redemptionId }
+        viewModelScope.launch {
+            val res = repo.adminVerifyPlanting(
+                redemptionId = redemptionId,
+                actorId = "Admin (${current.currentUserName})",
+                verificationNotes = verificationNotes,
+                isAuthorizedAdmin = current.isTreeAdminAuthorized
+            )
+            res.onSuccess {
+                if (target != null && !target.redemption.isDemo) {
+                    addTreeNotification(
+                        treeId = target.redemption.treeId,
+                        title = "Planting Verified ✅",
+                        message = "Your tree planting has been verified.",
+                        type = "TREE_VERIFIED"
+                    )
+                }
+                _uiState.update { it.copy(toastMessage = "Planting evidence verified & approved!") }
+            }.onFailure { err ->
+                _uiState.update { it.copy(toastMessage = err.message ?: "Verification failed.") }
+            }
+        }
+    }
+
+    fun adminPublishGrowthUpdate(
+        redemptionId: String,
+        notes: String,
+        growthStageLabel: String,
+        imageUriString: String?,
+        demoDrawableName: String?
+    ) {
+        val current = _uiState.value
+        val repo = treeRepository ?: return
+        val target = current.adminTreeContributions.find { it.redemption.id == redemptionId }
+        viewModelScope.launch {
+            val res = repo.adminPublishGrowthUpdate(
+                redemptionId = redemptionId,
+                notes = notes,
+                growthStageLabel = growthStageLabel,
+                imageUriString = imageUriString,
+                demoDrawableName = demoDrawableName,
+                actorId = "Partner (${current.currentUserName})",
+                isAuthorizedAdmin = current.isTreeAdminAuthorized
+            )
+            res.onSuccess {
+                if (target != null && !target.redemption.isDemo) {
+                    addTreeNotification(
+                        treeId = target.redemption.treeId,
+                        title = "New Tree Growth Update 📸",
+                        message = "A new update is available for your tree.",
+                        type = "TREE_UPDATE"
+                    )
+                }
+                _uiState.update { it.copy(toastMessage = "Verified growth update published!") }
+            }.onFailure { err ->
+                _uiState.update { it.copy(toastMessage = err.message ?: "Failed to publish growth update.") }
+            }
+        }
+    }
+
+    private fun addTreeNotification(
+        treeId: String,
+        title: String,
+        message: String,
+        type: String
+    ) {
+        val notif = DonationNotification(
+            id = "notif_tree_${UUID.randomUUID().toString().take(8)}",
+            title = title,
+            message = "$message ($treeId)",
+            donationId = treeId,
+            timestamp = "Baru saja",
+            isRead = false,
+            type = type
+        )
+        _uiState.update { state ->
+            state.copy(donationNotifications = listOf(notif) + state.donationNotifications)
         }
     }
 }
